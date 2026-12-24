@@ -40,7 +40,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     suspend fun currency(value: Currency) { context.settingsStore.edit { it[currencyKey] = value.name } }
     suspend fun connect(url: String, token: String) {
         require(token.isNotBlank())
-        val encrypted = encrypt(token)
+        val encrypted = encodeToken(token)
         context.settingsStore.edit { it[urlKey] = url; it[tokenKey] = encrypted }
     }
     suspend fun logout() { context.settingsStore.edit { it.remove(urlKey); it.remove(tokenKey) } }
@@ -48,9 +48,9 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
         val prefs = context.settingsStore.data.first()
         val url = prefs[urlKey] ?: return null
         val encrypted = prefs[tokenKey] ?: return null
-        return url to decrypt(encrypted)
+        return url to decodeToken(encrypted)
     }
-    @Synchronized private fun key(): SecretKey {
+    @Synchronized private fun loadOrCreateKey(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         val existing = store.getKey("finpulseToken", null) as? SecretKey
         if(existing != null) return existing
@@ -59,15 +59,15 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
         }.generateKey()
     }
-    private fun encrypt(token: String): String {
+    private fun encodeToken(token: String): String {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE,key())
+        cipher.init(Cipher.ENCRYPT_MODE,loadOrCreateKey())
         return Base64.encodeToString(cipher.iv,Base64.NO_WRAP) + ":" + Base64.encodeToString(cipher.doFinal(token.toByteArray(Charsets.UTF_8)),Base64.NO_WRAP)
     }
-    private fun decrypt(encoded: String): String {
+    private fun decodeToken(encoded: String): String {
         val (iv,content)=encoded.split(":",limit=2)
         val cipher=Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,Base64.decode(iv,Base64.NO_WRAP)))
+        cipher.init(Cipher.DECRYPT_MODE,loadOrCreateKey(),GCMParameterSpec(128,Base64.decode(iv,Base64.NO_WRAP)))
         return cipher.doFinal(Base64.decode(content,Base64.NO_WRAP)).toString(Charsets.UTF_8)
     }
 }

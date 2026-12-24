@@ -58,7 +58,7 @@ class SyncWorker(context: Context, params: WorkerParameters): CoroutineWorker(co
             repo.initialize()
             val (accounts,sent)=repo.syncPayload()
             val response=syncApi(credentials.first,credentials.second).sync(SyncRequest(accounts,sent))
-            // Do not write data after the user disconnected this account during a request.
+            // Игнорируем ответ, если пользователь отключил учётную запись во время запроса.
             if(dependencies.settingsStore().credentials()!=credentials) return Result.success()
             repo.merge(sent,response.acceptedIds.toSet(),response.accounts,response.transactions)
             enqueueBudgetCheck(applicationContext)

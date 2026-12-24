@@ -29,21 +29,21 @@ class FilterUseCase {
     onFilter: (TransactionFilter) -> Unit, onAdd: () -> Unit, onEdit: (Transaction) -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            SectionTitle("Операции")
-            FilledTonalButton(onClick = onAdd) { Text("+ Добавить") }
+            SectionTitle("История операций")
+            FilledTonalButton(onClick = onAdd) { Text("+ Запись") }
         }
-        OutlinedTextField(filter.query, { onFilter(filter.copy(query = it)) }, label = { Text("Поиск по категории или комментарию") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(filter.query, { onFilter(filter.copy(query = it)) }, label = { Text("Найти по названию или заметке") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val accounts = listOf(Account("", "Все счета")) + state.accounts
-            val categories = listOf(Category("", "Все категории", OperationType.EXPENSE, "", "#75929F")) + state.categories
-            ChoiceMenu("Счёт", accounts, accounts.find { it.id == filter.accountId }, { it.name },
+            val accountChoices = listOf(Account("", "Любой счёт")) + state.accounts
+            val categoryChoices = listOf(Category("", "Любая категория", OperationType.EXPENSE, "", "#68758C")) + state.categories
+            ChoiceMenu("Счёт", accountChoices, accountChoices.find { it.id == filter.accountId }, { it.name },
                 { onFilter(filter.copy(accountId = it.id)) }, Modifier.weight(1f))
-            ChoiceMenu("Категория", categories, categories.find { it.id == filter.categoryId }, { it.title },
+            ChoiceMenu("Категория", categoryChoices, categoryChoices.find { it.id == filter.categoryId }, { it.title },
                 { onFilter(filter.copy(categoryId = it.id)) }, Modifier.weight(1f))
         }
         if (page.loadState.refresh is LoadState.Loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (page.loadState.refresh is LoadState.Error) TextButton(onClick = page::retry) { Text("Не удалось загрузить. Повторить") }
-        if (page.itemCount == 0 && page.loadState.refresh is LoadState.NotLoading) EmptyState("Операций не найдено")
+        if (page.loadState.refresh is LoadState.Error) TextButton(onClick = page::retry) { Text("Загрузка не удалась · попробовать снова") }
+        if (page.itemCount == 0 && page.loadState.refresh is LoadState.NotLoading) EmptyState("Подходящих записей пока нет")
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
             items(page.itemCount, key = page.itemKey { it.id }) { index ->
                 val t = page[index]
@@ -78,7 +78,7 @@ class FilterUseCase {
     val destinations = state.accounts.filter { it.id != accountId && it.currency == account?.currency }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start=20.dp,end=20.dp,bottom=28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle(if (existing == null) "Новая операция" else "Редактирование")
+            SectionTitle(if (existing == null) "Добавить запись" else "Изменить запись")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(OperationType.EXPENSE to "Расход", OperationType.INCOME to "Доход", OperationType.TRANSFER to "Перевод").forEach { (t, label) ->
                     FilterChip(selected = type == t, onClick = { type = t; categoryId = state.categories.firstOrNull { it.type == t }?.id ?: "" }, label = { Text(label) })
@@ -90,24 +90,24 @@ class FilterUseCase {
             if (type == OperationType.TRANSFER) ChoiceMenu("Счёт получателя", destinations, destinations.find { it.id == destination }, { it.name }, { destination = it.id })
             else ChoiceMenu("Категория", categoryOptions, categoryOptions.find { it.id == categoryId }, { it.title }, { categoryId = it.id })
             OutlinedTextField(date, { date = it }, label = { Text("Дата (ГГГГ-ММ-ДД)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(note, { note = it }, label = { Text("Комментарий") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(note, { note = it }, label = { Text("Заметка (необязательно)") }, modifier = Modifier.fillMaxWidth())
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
             Button(onClick = {
                 try {
                     val value = parseMoney(amount)
-                    require(value > 0 && accountId.isNotBlank()) { "Введите сумму и выберите счёт" }
+                    require(value > 0 && accountId.isNotBlank()) { "Укажите сумму и счёт" }
                     require(type != OperationType.TRANSFER || destinations.any { it.id == destination }) { "Выберите счёт получателя" }
                     val cat = if (type == OperationType.TRANSFER) "transfer" else categoryOptions.find { it.id == categoryId }?.id ?: throw IllegalArgumentException("Выберите категорию")
                     val parsedDate = LocalDate.parse(date)
                     val timestamp = if (existing != null && date == localDate(existing.timestamp).toString()) existing.timestamp else if (parsedDate == LocalDate.now()) System.currentTimeMillis() else parsedDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
                     val t = Transaction(id = existing?.id ?: java.util.UUID.randomUUID().toString(), accountId = accountId, categoryId = cat, amount = value, type = type, timestamp = timestamp, note = note.trim(), destinationAccountId = destination.takeIf { type == OperationType.TRANSFER })
                     onSave(t)
-                } catch (_: Exception) { error = "Проверьте сумму, дату, счёт и категорию." }
-            }, modifier = Modifier.fillMaxWidth()) { Text("Сохранить") }
+                } catch (_: Exception) { error = "Не удалось проверить введённые данные." }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Готово") }
             if (existing != null) OutlinedButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
         }
     }
     if (confirmDelete && existing != null) AlertDialog(onDismissRequest = { confirmDelete = false }, title = { Text("Удалить операцию?") },
-        text = { Text("Баланс счёта будет пересчитан.") }, confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete(existing.id) }) { Text("Удалить") } },
+        text = { Text("Сумма будет исключена из баланса счёта.") }, confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete(existing.id) }) { Text("Удалить") } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Отмена") } })
 }

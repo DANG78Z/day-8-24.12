@@ -15,7 +15,7 @@ import java.util.UUID
 @Serializable data class Account(
     val id: String = UUID.randomUUID().toString(), val name: String,
     val balance: Long = 0, val currency: Currency = Currency.RUB,
-    val colorHex: String = "#2D8065"
+    val colorHex: String = "#087F6E"
 )
 @Serializable data class Category(
     val id: String, val title: String, val type: OperationType, val iconName: String, val colorHex: String
@@ -41,16 +41,16 @@ data class FinanceState(
 data class CategoryTotal(val category: Category, val amount: Long)
 data class Summary(val income: Long, val expenses: Long, val categories: List<CategoryTotal>)
 val defaultCategories = listOf(
-    Category("food", "Продукты", OperationType.EXPENSE, "🛒", "#38866B"),
-    Category("transport", "Транспорт", OperationType.EXPENSE, "🚌", "#6984CC"),
-    Category("home", "Жильё", OperationType.EXPENSE, "🏠", "#9674C7"),
-    Category("fun", "Развлечения", OperationType.EXPENSE, "🎮", "#DB9650"),
-    Category("health", "Здоровье", OperationType.EXPENSE, "✚", "#D66B70"),
-    Category("other", "Другое", OperationType.EXPENSE, "•", "#75929F"),
-    Category("salary", "Зарплата", OperationType.INCOME, "₽", "#38866B"),
-    Category("gift", "Подарки", OperationType.INCOME, "🎁", "#9674C7"),
-    Category("income_other", "Другие доходы", OperationType.INCOME, "＋", "#75929F"),
-    Category("transfer", "Перевод", OperationType.TRANSFER, "↔", "#6984CC")
+    Category("food", "Покупки и продукты", OperationType.EXPENSE, "🛒", "#087F6E"),
+    Category("transport", "Поездки", OperationType.EXPENSE, "🚌", "#5969D8"),
+    Category("home", "Дом и быт", OperationType.EXPENSE, "🏠", "#8770C8"),
+    Category("fun", "Досуг", OperationType.EXPENSE, "🎮", "#D58B42"),
+    Category("health", "Здоровье", OperationType.EXPENSE, "✚", "#D85D78"),
+    Category("other", "Прочее", OperationType.EXPENSE, "•", "#68758C"),
+    Category("salary", "Оплата труда", OperationType.INCOME, "₽", "#087F6E"),
+    Category("gift", "Подарки и бонусы", OperationType.INCOME, "🎁", "#8770C8"),
+    Category("income_other", "Прочие поступления", OperationType.INCOME, "＋", "#68758C"),
+    Category("transfer", "Между счетами", OperationType.TRANSFER, "↔", "#5969D8")
 )
 fun parseMoney(input: String): Long = input.trim().replace(',', '.').toBigDecimal()
     .setScale(2, RoundingMode.UNNECESSARY).movePointRight(2).longValueExact()

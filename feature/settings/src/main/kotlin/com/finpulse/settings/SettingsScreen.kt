@@ -38,31 +38,31 @@ class ExportCsvUseCase {
     var renaming by remember { mutableStateOf<Account?>(null) }
     var login by remember { mutableStateOf(false) }
     LazyColumn(contentPadding=PaddingValues(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        item { SectionTitle("Настройки") }
+        item { SectionTitle("Параметры приложения") }
         item {
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("Тёмная тема");Switch(dark,onDark)}
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("Оформление: тёмное");Switch(dark,onDark)}
             HorizontalDivider()
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Блокировка приложения");Text("Биометрия или системный PIN",style=MaterialTheme.typography.bodySmall)};Switch(locked,onLock)}
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Защита при запуске");Text("Биометрия или код блокировки устройства",style=MaterialTheme.typography.bodySmall)};Switch(locked,onLock)}
         }
-        item { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){SectionTitle("Мои счета");FilledTonalButton(onClick={accountDialog=true}){Text("+ Счёт")}} }
+        item { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){SectionTitle("Платёжные счета");FilledTonalButton(onClick={accountDialog=true}){Text("+ Добавить")}} }
         items(state.accounts,key={it.id}) { a ->
             Card(colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) {
                 Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(a.name);Text(a.currency.name,style=MaterialTheme.typography.bodySmall);TextButton(onClick={renaming=a}){Text("Изменить")}};AmountText(a.balance,a.currency)}
             }
         }
         item {
-            SectionTitle("Облачная синхронизация")
-            Text(if(connectedUrl.isBlank()) "Не подключено. Локальные данные доступны без интернета." else "Сервер: $connectedUrl")
-            if(connectedUrl.isBlank()) Button(onClick={login=true},modifier=Modifier.fillMaxWidth()){Text("Подключить аккаунт")}
+            SectionTitle("Резервная синхронизация")
+            Text(if(connectedUrl.isBlank()) "Сервис не настроен. Приложение хранит данные на устройстве." else "Адрес сервиса: $connectedUrl")
+            if(connectedUrl.isBlank()) Button(onClick={login=true},modifier=Modifier.fillMaxWidth()){Text("Настроить подключение")}
             else {
-                Button(onClick=onSync,modifier=Modifier.fillMaxWidth()){Text("Синхронизировать")}
-                OutlinedButton(onClick=onLogout,modifier=Modifier.fillMaxWidth()){Text("Выйти из аккаунта")}
+                Button(onClick=onSync,modifier=Modifier.fillMaxWidth()){Text("Обновить данные")}
+                OutlinedButton(onClick=onLogout,modifier=Modifier.fillMaxWidth()){Text("Отключить сервис")}
             }
         }
         item {
-            SectionTitle("Данные")
-            OutlinedButton(onClick=onExport,modifier=Modifier.fillMaxWidth()){Text("Экспорт операций в CSV")}
-            Text("FinPulse · 1.0",color=MaterialTheme.colorScheme.onSurfaceVariant)
+            SectionTitle("Архив и перенос")
+            OutlinedButton(onClick=onExport,modifier=Modifier.fillMaxWidth()){Text("Сохранить историю в CSV")}
+            Text("FinPulse · управление личными финансами",color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     if(accountDialog) {
@@ -70,10 +70,10 @@ class ExportCsvUseCase {
         var amount by remember {mutableStateOf("0")}
         var currency by remember {mutableStateOf(Currency.RUB)}
         var error by remember {mutableStateOf(false)}
-        AlertDialog(onDismissRequest={accountDialog=false},title={Text("Новый счёт")},text={
+        AlertDialog(onDismissRequest={accountDialog=false},title={Text("Добавить платёжный счёт")},text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-                OutlinedTextField(name,{name=it},label={Text("Название")})
-                OutlinedTextField(amount,{amount=it},label={Text("Начальный баланс")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                OutlinedTextField(name,{name=it},label={Text("Как назвать счёт?")})
+                OutlinedTextField(amount,{amount=it},label={Text("Текущая сумма")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
                 ChoiceMenu("Валюта",Currency.entries,currency,{it.name},{currency=it})
                 if(error) Text("Введите название и корректную сумму",color=MaterialTheme.colorScheme.error)
             }
@@ -83,7 +83,7 @@ class ExportCsvUseCase {
     }
     renaming?.let { account ->
         var name by remember(account.id) { mutableStateOf(account.name) }
-        AlertDialog(onDismissRequest={renaming=null},title={Text("Название счёта")},text={OutlinedTextField(name,{name=it},label={Text("Название")})},
+        AlertDialog(onDismissRequest={renaming=null},title={Text("Изменить подпись счёта")},text={OutlinedTextField(name,{name=it},label={Text("Новое название")})},
             confirmButton={TextButton(onClick={onRename(account.id,name);renaming=null},enabled=name.isNotBlank()){Text("Сохранить")}},
             dismissButton={TextButton(onClick={renaming=null}){Text("Отмена")}})
     }
@@ -93,12 +93,12 @@ class ExportCsvUseCase {
     var url by remember {mutableStateOf("")}
     var email by remember {mutableStateOf("")}
     var password by remember {mutableStateOf("")}
-    AlertDialog(onDismissRequest=onDismiss,title={Text("Вход в облачный аккаунт")},text={
+    AlertDialog(onDismissRequest=onDismiss,title={Text("Подключение сервиса")},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text("Укажите адрес совместимого HTTPS API FinPulse. Локальные операции будут отправлены в этот аккаунт.")
-            OutlinedTextField(url,{url=it},label={Text("HTTPS URL сервера")},singleLine=true)
-            OutlinedTextField(email,{email=it},label={Text("Email")},singleLine=true)
-            OutlinedTextField(password,{password=it},label={Text("Пароль")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
+            Text("Введите адрес API и учётные данные. Операции будут передаваться выбранному сервису.")
+            OutlinedTextField(url,{url=it},label={Text("Адрес HTTPS API")},singleLine=true)
+            OutlinedTextField(email,{email=it},label={Text("Электронная почта")},singleLine=true)
+            OutlinedTextField(password,{password=it},label={Text("Код доступа")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
         }
     },confirmButton={TextButton(onClick={onLogin(url.trim(),email.trim(),password)},enabled=url.startsWith("https://")&&email.isNotBlank()&&password.isNotBlank()){Text("Войти")}},dismissButton={TextButton(onClick=onDismiss){Text("Отмена")}})
 }

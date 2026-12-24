@@ -13,16 +13,34 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.finpulse.model.*
 
-val Green = Color(0xFF176B52)
-val Mint = Color(0xFFBDEDD3)
-val Coral = Color(0xFFB84645)
-private val Light = lightColorScheme(primary = Green, onPrimary = Color.White,
-    secondary = Color(0xFF50695D), background = Color(0xFFF4F6F2), surface = Color.White,
-    surfaceVariant = Color(0xFFE7EEE9), onSurface = Color(0xFF172920), onBackground = Color(0xFF172920))
-private val Dark = darkColorScheme(primary = Color(0xFF8DD9B5), background = Color(0xFF111C17),
-    surface = Color(0xFF1F2C25), surfaceVariant = Color(0xFF33483C), onSurface = Color(0xFFE1EEE5))
+val Green = Color(0xFF087F6E)
+val Mint = Color(0xFF8FE3C4)
+val Coral = Color(0xFFE36F7B)
+private val Light = lightColorScheme(
+    primary = Color(0xFF4659C9), onPrimary = Color.White,
+    secondary = Green, onSecondary = Color.White,
+    background = Color(0xFFF4F5FB), surface = Color.White,
+    surfaceVariant = Color(0xFFE8EAF4), onSurface = Color(0xFF171B2C),
+    onBackground = Color(0xFF171B2C), onSurfaceVariant = Color(0xFF666B80),
+    error = Color(0xFFB43F55), onError = Color.White
+)
+private val Dark = darkColorScheme(
+    primary = Color(0xFFAAB5FF), onPrimary = Color(0xFF202B76),
+    secondary = Mint, onSecondary = Color(0xFF063D34),
+    background = Color(0xFF10131E), surface = Color(0xFF191E2C),
+    surfaceVariant = Color(0xFF292F42), onSurface = Color(0xFFE7E9F5),
+    onBackground = Color(0xFFE7E9F5), onSurfaceVariant = Color(0xFFB2B7CB),
+    error = Color(0xFFFF9DA9), onError = Color(0xFF5C1020)
+)
+private val FinPulseShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(16.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(32.dp)
+)
 @Composable fun FinPulseTheme(dark: Boolean, content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+    MaterialTheme(colorScheme = if (dark) Dark else Light, shapes = FinPulseShapes, content = content)
 
 fun colorOf(hex: String): Color = try { Color(android.graphics.Color.parseColor(hex)) } catch (_: Exception) { Green }
 @Composable fun SectionTitle(text: String, modifier: Modifier = Modifier) {
@@ -33,8 +51,8 @@ fun colorOf(hex: String): Color = try { Color(android.graphics.Color.parseColor(
     Text(money(amount, currency), color = color, fontWeight = FontWeight.SemiBold, modifier = modifier)
 }
 @Composable fun CategoryIcon(category: Category?) {
-    Box(Modifier.size(44.dp).background(colorOf(category?.colorHex ?: "#75929F").copy(alpha = .17f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-        Text(category?.iconName ?: "•", fontSize = 20.sp, color = colorOf(category?.colorHex ?: "#75929F"))
+    Box(Modifier.size(44.dp).background(colorOf(category?.colorHex ?: "#68758C").copy(alpha = .17f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+        Text(category?.iconName ?: "•", fontSize = 20.sp, color = colorOf(category?.colorHex ?: "#68758C"))
     }
 }
 @Composable fun <T> ChoiceMenu(label: String, items: List<T>, selected: T?, title: (T) -> String, onChoose: (T) -> Unit, modifier: Modifier = Modifier) {

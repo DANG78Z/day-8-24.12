@@ -12,10 +12,10 @@ class FinanceTest {
         assertThrows(ArithmeticException::class.java){parseMoney("1.234")}
     }
     @Test fun transferDeltas() {
-        val t=Transaction(accountId="a",categoryId="transfer",amount=1550,type=OperationType.TRANSFER,destinationAccountId="b")
-        assertEquals(-1550L,balanceDelta(t,"a"))
-        assertEquals(1550L,balanceDelta(t,"b"))
-        assertEquals(0L,balanceDelta(t,"c"))
+        val transfer=Transaction(accountId="wallet",categoryId="transfer",amount=4275,type=OperationType.TRANSFER,destinationAccountId="travel")
+        assertEquals(-4275L,balanceDelta(transfer,"wallet"))
+        assertEquals(4275L,balanceDelta(transfer,"travel"))
+        assertEquals(0L,balanceDelta(transfer,"savings"))
     }
     @Test fun threshold() {
         assertEquals(0,budgetLevel(79,100,80))
@@ -23,13 +23,14 @@ class FinanceTest {
         assertEquals(100,budgetLevel(100,100,80))
     }
     @Test fun filteredSummary() {
-        val t=Transaction(accountId="a",categoryId="food",amount=500,type=OperationType.EXPENSE)
-        val state=FinanceState(accounts=listOf(Account("a","Карта")),categories=defaultCategories,
-            transactions=listOf(t,t.copy(id="deleted",syncStatus=SyncStatus.DELETED),t.copy(id="salary",type=OperationType.INCOME,categoryId="salary",amount=2000)))
+        val grocery=Transaction(accountId="wallet",categoryId="food",amount=2845,type=OperationType.EXPENSE)
+        val state=FinanceState(accounts=listOf(Account("wallet","Кошелёк")),categories=defaultCategories,
+            transactions=listOf(grocery,grocery.copy(id="archived-entry",syncStatus=SyncStatus.DELETED),
+                grocery.copy(id="payday",type=OperationType.INCOME,categoryId="salary",amount=186500)))
         val today=LocalDate.now()
-        assertEquals(500L,state.summary(Currency.RUB,today,today).expenses)
-        assertEquals(2000L,state.summary(Currency.RUB,today,today).income)
+        assertEquals(2845L,state.summary(Currency.RUB,today,today).expenses)
+        assertEquals(186500L,state.summary(Currency.RUB,today,today).income)
         assertEquals(0L,state.summary(Currency.USD,today,today).expenses)
-        assertEquals(500L,state.spent(Budget(categoryId="food",limitAmount=1000,periodMonth=monthOf(t.timestamp))))
+        assertEquals(2845L,state.spent(Budget(categoryId="food",limitAmount=15000,periodMonth=monthOf(grocery.timestamp))))
     }
 }
