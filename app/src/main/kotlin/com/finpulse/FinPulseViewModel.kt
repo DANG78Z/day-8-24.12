@@ -37,30 +37,30 @@ class FinPulseViewModel @Inject constructor(private val repo:FinanceRepository,p
     }.cachedIn(viewModelScope)
     private val _events=MutableSharedFlow<String>(extraBufferCapacity=8)
     val events=_events.asSharedFlow()
-    init { launchAction { repo.initialize() } }
+    init { runUserAction { repo.initialize() } }
 
-    private fun launchAction(block:suspend ()->Unit) = viewModelScope.launch {
+    private fun runUserAction(block:suspend ()->Unit) = viewModelScope.launch {
         try{block()} catch(e:kotlinx.coroutines.CancellationException){throw e}
         catch(e:Exception){_events.emit(e.message ?: "Не удалось выполнить операцию")}
     }
-    private fun modified() { enqueueBudgetCheck(context); if(!settings.value?.url.isNullOrBlank()) enqueueSync(context) }
-    fun save(t:Transaction,onComplete:()->Unit)=launchAction { repo.save(t);modified();onComplete();_events.emit("Операция сохранена") }
-    fun delete(id:String,onComplete:()->Unit)=launchAction {repo.delete(id);modified();onComplete();_events.emit("Операция удалена")}
-    fun account(a:Account)=launchAction {repo.addAccount(a);modified();_events.emit("Счёт создан")}
-    fun renameAccount(id:String,name:String)=launchAction {repo.renameAccount(id,name);modified();_events.emit("Название счёта обновлено")}
-    fun budget(b:Budget)=launchAction {repo.saveBudget(b);enqueueBudgetCheck(context);_events.emit("Лимит сохранён")}
-    fun deleteBudget(id:String)=launchAction {repo.deleteBudget(id)}
-    fun dark(value:Boolean)=launchAction {store.dark(value)}
-    fun lock(value:Boolean)=launchAction {store.lock(value)}
-    fun currency(value:Currency)=launchAction {store.currency(value)}
-    fun login(url:String,email:String,password:String)=launchAction{
-        if(!settings.value?.url.isNullOrBlank()) { _events.emit("Сначала выйдите из аккаунта");return@launchAction }
+    private fun scheduleFollowUps() { enqueueBudgetCheck(context); if(!settings.value?.url.isNullOrBlank()) enqueueSync(context) }
+    fun save(t:Transaction,onComplete:()->Unit)=runUserAction { repo.save(t);scheduleFollowUps();onComplete();_events.emit("Операция сохранена") }
+    fun delete(id:String,onComplete:()->Unit)=runUserAction {repo.delete(id);scheduleFollowUps();onComplete();_events.emit("Операция удалена")}
+    fun account(a:Account)=runUserAction {repo.addAccount(a);scheduleFollowUps();_events.emit("Счёт создан")}
+    fun renameAccount(id:String,name:String)=runUserAction {repo.renameAccount(id,name);scheduleFollowUps();_events.emit("Название счёта обновлено")}
+    fun budget(b:Budget)=runUserAction {repo.saveBudget(b);enqueueBudgetCheck(context);_events.emit("Лимит сохранён")}
+    fun deleteBudget(id:String)=runUserAction {repo.deleteBudget(id)}
+    fun dark(value:Boolean)=runUserAction {store.dark(value)}
+    fun lock(value:Boolean)=runUserAction {store.lock(value)}
+    fun currency(value:Currency)=runUserAction {store.currency(value)}
+    fun login(url:String,email:String,password:String)=runUserAction{
+        if(!settings.value?.url.isNullOrBlank()) { _events.emit("Сначала выйдите из аккаунта");return@runUserAction }
         val result=syncApi(url).login(AuthRequest(email,password))
         store.connect(url,result.token);enqueueSync(context);_events.emit("Аккаунт подключён")
     }
-    fun logout()=launchAction {store.logout();_events.emit("Аккаунт отключён")}
-    fun synchronize()=launchAction {enqueueSync(context);_events.emit("Синхронизация запланирована")}
-    fun export(uri:Uri)=launchAction{
+    fun logout()=runUserAction {store.logout();_events.emit("Аккаунт отключён")}
+    fun synchronize()=runUserAction {enqueueSync(context);_events.emit("Синхронизация запланирована")}
+    fun export(uri:Uri)=runUserAction{
         val csv=ExportCsvUseCase()(repo.snapshot())
         withContext(Dispatchers.IO){
             val stream=context.contentResolver.openOutputStream(uri) ?: error("Не удалось открыть файл")

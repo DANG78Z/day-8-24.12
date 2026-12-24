@@ -113,8 +113,8 @@ class FinanceRepository @Inject constructor(private val db: FinPulseDatabase) {
     }
     suspend fun initialize() = db.withTransaction {
         db.categories().seed(defaultCategories.map { it.entity() })
-        db.accounts().seed(Account("cash", "Наличные").entity())
-        db.accounts().seed(Account("card", "Основная карта", colorHex = "#5975C9").entity())
+        db.accounts().seed(Account("cash", "Кошелёк").entity())
+        db.accounts().seed(Account("card", "Повседневная карта", colorHex = "#5969D8").entity())
     }
     fun pages(search: String, accountId: String, categoryId: String) =
         Pager(PagingConfig(pageSize = 30, enablePlaceholders = false)) {
@@ -190,7 +190,7 @@ class FinanceRepository @Inject constructor(private val db: FinPulseDatabase) {
         }
         result
     }
-    // Build both account definitions and pending changes from a single consistent snapshot.
+    // Собираем счета и ожидающие изменения из одного согласованного снимка данных.
     suspend fun syncPayload(): Pair<List<Account>, List<Transaction>> = db.withTransaction {
         val data = snapshot()
         val accounts = data.accounts.map { a -> a.copy(balance = data.transactions.fold(a.balance) { balance, t ->

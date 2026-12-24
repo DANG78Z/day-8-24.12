@@ -25,20 +25,20 @@ class GetBalanceSummaryUseCase {
 
 @Composable
 fun DashboardScreen(state: FinanceState, currency: Currency, onCurrency: (Currency) -> Unit, onAdd: () -> Unit, onAll: () -> Unit) {
-    val now = LocalDate.now()
-    val summary = state.summary(currency, now.withDayOfMonth(1), now)
-    val accounts = state.accounts.filter { it.currency == currency }
-    LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val today = LocalDate.now()
+    val monthSummary = state.summary(currency, today.withDayOfMonth(1), today)
+    val matchingAccounts = state.accounts.filter { it.currency == currency }
+    LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item {
-            Text("Ваши финансы", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("Обзор за текущий месяц", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Деньги под контролем", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("Сводка с начала месяца", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF124C3D)), shape = RoundedCornerShape(26.dp)) {
-                Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF236F57), Color(0xFF103D35))))
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF202B76)), shape = RoundedCornerShape(30.dp)) {
+                Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF4659C9), Color(0xFF252F7E))))
                     .padding(22.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Общий баланс", color = Mint, modifier = Modifier.weight(1f))
+                        Text("Баланс счетов", color = Mint, modifier = Modifier.weight(1f))
                         var open by remember { mutableStateOf(false) }
                         Box {
                             TextButton(onClick = { open = true }) { Text(currency.name + " ▾", color = Color.White) }
@@ -49,18 +49,18 @@ fun DashboardScreen(state: FinanceState, currency: Currency, onCurrency: (Curren
                     }
                     Text(money(GetBalanceSummaryUseCase()(state, currency), currency), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(Modifier.weight(1f)) { Text("↗ Доходы", color = Mint, fontSize = 12.sp); Text(money(summary.income, currency), color = Color.White, fontWeight = FontWeight.SemiBold) }
-                        Column(Modifier.weight(1f)) { Text("↘ Расходы", color = Mint, fontSize = 12.sp); Text(money(summary.expenses, currency), color = Color.White, fontWeight = FontWeight.SemiBold) }
+                        Column(Modifier.weight(1f)) { Text("↗ Поступления", color = Mint, fontSize = 12.sp); Text(money(monthSummary.income, currency), color = Color.White, fontWeight = FontWeight.SemiBold) }
+                        Column(Modifier.weight(1f)) { Text("↘ Траты", color = Mint, fontSize = 12.sp); Text(money(monthSummary.expenses, currency), color = Color.White, fontWeight = FontWeight.SemiBold) }
                     }
-                    Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Color(0xFF124C3D)), modifier = Modifier.fillMaxWidth()) { Text("+  Добавить операцию") }
+                    Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Color(0xFF202B76)), modifier = Modifier.fillMaxWidth()) { Text("+  Новая запись") }
                 }
             }
         }
-        item { SectionTitle("Счета") }
-        if (accounts.isEmpty()) item { EmptyState("Нет счетов в этой валюте") }
-        items(accounts, key = { it.id }) { a ->
+        item { SectionTitle("Мои счета") }
+        if (matchingAccounts.isEmpty()) item { EmptyState("Для выбранной валюты пока нет счетов") }
+        items(matchingAccounts, key = { it.id }) { a ->
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.size(42.dp).background(colorOf(a.colorHex).copy(alpha=.17f), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
                         Text(a.currency.symbol, color = colorOf(a.colorHex), fontWeight = FontWeight.Bold, fontSize = 24.sp)
                     }
@@ -71,12 +71,12 @@ fun DashboardScreen(state: FinanceState, currency: Currency, onCurrency: (Curren
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle("Последние операции", Modifier.weight(1f))
-                TextButton(onClick = onAll) { Text("Все") }
+                SectionTitle("Недавние записи", Modifier.weight(1f))
+                TextButton(onClick = onAll) { Text("История") }
             }
         }
         val recent = state.transactions.filter { state.currencyOf(it) == currency }.take(5)
-        if (recent.isEmpty()) item { EmptyState("Пока нет операций. Добавьте первую!") }
+        if (recent.isEmpty()) item { EmptyState("Здесь появятся ваши первые операции") }
         items(recent, key = { it.id }) { TransactionRow(it, state) }
     }
 }

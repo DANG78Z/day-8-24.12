@@ -25,10 +25,10 @@ class CheckBudgetLimitUseCase {
     LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                SectionTitle("Бюджеты")
-                FilledTonalButton(onClick = { existing = null; dialog = true }) { Text("+ Лимит") }
+                SectionTitle("План расходов")
+                FilledTonalButton(onClick = { existing = null; dialog = true }) { Text("+ Категория") }
             }
-            Text("Контролируйте расходы по категориям", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Задайте ориентиры для ежемесячных трат", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -37,7 +37,7 @@ class CheckBudgetLimitUseCase {
                 OutlinedButton(onClick = { month = month.plusMonths(1) }) { Text("›") }
             }
         }
-        if (budgets.isEmpty()) item { EmptyState("Установите первый месячный лимит.") }
+        if (budgets.isEmpty()) item { EmptyState("Для этого месяца ещё нет планов расходов") }
         items(budgets, key = { it.id }) { b ->
             val category = state.categories.find { it.id == b.categoryId }
             val spent = state.spent(b)
@@ -49,14 +49,14 @@ class CheckBudgetLimitUseCase {
                         CategoryIcon(category)
                         Column(Modifier.weight(1f)) {
                             Text(category?.title ?: "Категория", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(if (level == 100) "Лимит достигнут" else if (level > 0) "Близко к лимиту" else "В пределах лимита", color = if(level > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                            Text(if (level == 100) "План исчерпан" else if (level > 0) "Порог почти достигнут" else "Расходы в плане", color = if(level > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                         }
                         TextButton(onClick = { existing = b; dialog = true }) { Text("Изменить") }
                     }
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = if (level > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Потрачено"); AmountText(spent,b.currency) }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Лимит"); AmountText(b.limitAmount,b.currency) }
-                    Text("Остаток: " + money(b.limitAmount-spent,b.currency), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Уже потрачено"); AmountText(spent,b.currency) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Запланировано"); AmountText(b.limitAmount,b.currency) }
+                    Text("Доступно: " + money(b.limitAmount-spent,b.currency), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { onDelete(b.id) }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
                 }
             }
@@ -71,13 +71,13 @@ class CheckBudgetLimitUseCase {
     var limit by remember { mutableStateOf(existing?.let { BigDecimal.valueOf(it.limitAmount,2).toPlainString() } ?: "") }
     var threshold by remember { mutableStateOf(existing?.notifyAtPercent?.toString() ?: "80") }
     var error by remember { mutableStateOf(false) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Месячный лимит") }, text = {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("План на месяц") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ChoiceMenu("Категория", categories, categories.find { it.id == category }, { it.title }, { category = it.id })
             ChoiceMenu("Валюта", existing?.let { listOf(it.currency) } ?: Currency.entries, currency, { it.name }, { currency = it })
-            OutlinedTextField(limit, { limit = it }, label = { Text("Сумма лимита") }, singleLine = true)
-            OutlinedTextField(threshold, { threshold = it }, label = { Text("Предупреждение, %") }, singleLine = true)
-            if (error) Text("Проверьте сумму и порог 1–99%.", color = MaterialTheme.colorScheme.error)
+            OutlinedTextField(limit, { limit = it }, label = { Text("Сумма на категорию") }, singleLine = true)
+            OutlinedTextField(threshold, { threshold = it }, label = { Text("Напомнить при, %") }, singleLine = true)
+            if (error) Text("Проверьте сумму и процент оповещения (от 1 до 99).", color = MaterialTheme.colorScheme.error)
         }
     }, confirmButton = { TextButton(onClick = {
         try {

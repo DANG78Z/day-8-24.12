@@ -41,7 +41,7 @@ class CalculateStatsUseCase {
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Расходы", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Всего потрачено", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(money(total,currency), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
     }
@@ -60,7 +60,7 @@ class CalculateStatsUseCase {
     }
     val summary = range?.let { CalculateStatsUseCase()(state,currency,it.first,it.second) } ?: Summary(0,0,emptyList())
     LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { SectionTitle("Аналитика"); Text("Структура расходов и денежный поток", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { SectionTitle("Финансовый обзор"); Text("Сопоставьте поступления и траты за выбранные даты", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item {
             ChoiceMenu("Валюта", Currency.entries,currency,{it.name},onCurrency)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -75,19 +75,19 @@ class CalculateStatsUseCase {
         item {
             Card(colors = CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    SectionTitle("Расходы по категориям")
+                    SectionTitle("Куда уходят деньги")
                     PieChartCanvas(summary.categories,currency)
                     selected?.let { id ->
                         summary.categories.find { it.category.id == id }?.let { Text(it.category.title + ": " + money(it.amount,currency), color=MaterialTheme.colorScheme.primary) }
                     }
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){ Text("Доходы");AmountText(summary.income,currency,true) }
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){ Text("Расходы");AmountText(summary.expenses,currency,false) }
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){ Text("Чистый поток");AmountText(summary.income-summary.expenses,currency) }
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){ Text("Поступления");AmountText(summary.income,currency,true) }
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){ Text("Траты");AmountText(summary.expenses,currency,false) }
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){ Text("Разница");AmountText(summary.income-summary.expenses,currency) }
                 }
             }
         }
-        item { SectionTitle("Категории") }
-        if(summary.categories.isEmpty()) item { EmptyState("Нет расходов за выбранный период") }
+        item { SectionTitle("Распределение трат") }
+        if(summary.categories.isEmpty()) item { EmptyState("За этот интервал расходов нет") }
         items(summary.categories,key={it.category.id}) { t ->
             val share = if(summary.expenses>0) BigDecimal.valueOf(t.amount).multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(summary.expenses),1,RoundingMode.HALF_UP).toPlainString() else "0"
             Card(onClick={ selected=t.category.id },colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) {
@@ -98,7 +98,7 @@ class CalculateStatsUseCase {
                 }
             }
         }
-        item { SectionTitle("Динамика за 3 месяца") }
+        item { SectionTitle("Последние три месяца") }
         val months=(2 downTo 0).map { YearMonth.now().minusMonths(it.toLong()) }
         val rows=months.map { m -> m to state.summary(currency,m.atDay(1),m.atEndOfMonth()) }
         val maximum=rows.maxOfOrNull { maxOf(it.second.income,it.second.expenses) }?.coerceAtLeast(1L) ?: 1L

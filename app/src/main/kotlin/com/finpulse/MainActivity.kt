@@ -50,15 +50,15 @@ import kotlinx.serialization.Serializable
 class MainActivity:FragmentActivity(){
     private val model:FinPulseViewModel by viewModels()
     private val authenticators=BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
-    private fun canAuthenticate()=BiometricManager.from(this).canAuthenticate(authenticators)==BiometricManager.BIOMETRIC_SUCCESS
-    private fun authenticate(success:()->Unit,failed:(String)->Unit){
-        if(!canAuthenticate()){failed("Настройте биометрию или PIN в параметрах Android.");return}
+    private fun isDeviceAuthReady()=BiometricManager.from(this).canAuthenticate(authenticators)==BiometricManager.BIOMETRIC_SUCCESS
+    private fun requestUnlock(success:()->Unit,failed:(String)->Unit){
+        if(!isDeviceAuthReady()){failed("Включите биометрию или экранную блокировку в настройках устройства.");return}
         val prompt=BiometricPrompt(this,ContextCompat.getMainExecutor(this),object:BiometricPrompt.AuthenticationCallback(){
             override fun onAuthenticationSucceeded(result:BiometricPrompt.AuthenticationResult){success()}
             override fun onAuthenticationError(errorCode:Int,errString:CharSequence){failed(errString.toString())}
         })
-        prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("Открыть FinPulse")
-            .setSubtitle("Подтвердите личность").setAllowedAuthenticators(authenticators).build())
+        prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("Продолжить в FinPulse")
+            .setSubtitle("Подтвердите вход на устройстве").setAllowedAuthenticators(authenticators).build())
     }
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
@@ -74,14 +74,14 @@ class MainActivity:FragmentActivity(){
                         current==null -> Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){CircularProgressIndicator()}
                         current.lock && !unlocked -> Column(Modifier.fillMaxSize().padding(24.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
                             Text("FinPulse",style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
-                            Text("Личные финансы под защитой",modifier=Modifier.padding(vertical=12.dp))
-                            Button(onClick={authenticate({unlocked=true},{lockError=it})}){Text("Разблокировать")}
+                            Text("Ваш финансовый обзор доступен после подтверждения.",modifier=Modifier.padding(vertical=12.dp))
+                            Button(onClick={requestUnlock({unlocked=true},{lockError=it})}){Text("Продолжить")}
                             if(lockError.isNotBlank())Text(lockError,color=MaterialTheme.colorScheme.error)
                         }
                         else -> BottomBarNavHost(model,current,onLock={enabled->
                             if(enabled){
-                                authenticate({unlocked=true;model.lock(true)},{model.notify(it)})
-                            }else authenticate({model.lock(false)},{model.notify(it)})
+                                requestUnlock({unlocked=true;model.lock(true)},{model.notify(it)})
+                            }else requestUnlock({model.lock(false)},{model.notify(it)})
                         })
                     }
                 }
@@ -101,7 +101,7 @@ fun BottomBarNavHost(model:FinPulseViewModel,settings:UserSettings,onLock:(Boole
     val snack=remember{SnackbarHostState()}
     var sheet by remember {mutableStateOf(false)}
     var editing by remember {mutableStateOf<Transaction?>(null)}
-    fun add(){editing=null;sheet=true}
+    fun startNewTransaction(){editing=null;sheet=true}
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")){uri->if(uri!=null)model.export(uri)}
     val notification=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){ granted -> if(!granted)model.notify("Уведомления отключены; лимиты видны в приложении.") }
     LaunchedEffect(Unit){
@@ -115,10 +115,10 @@ fun BottomBarNavHost(model:FinPulseViewModel,settings:UserSettings,onLock:(Boole
         snackbarHost={SnackbarHost(snack)},
         bottomBar={
             NavigationBar {
-                val items=listOf(Triple("Главная",DashboardRoute,destination?.hasRoute<DashboardRoute>()==true),
-                    Triple("Операции",TransactionsRoute,destination?.hasRoute<TransactionsRoute>()==true),
-                    Triple("Бюджеты",BudgetsRoute,destination?.hasRoute<BudgetsRoute>()==true),
-                    Triple("Аналитика",AnalyticsRoute,destination?.hasRoute<AnalyticsRoute>()==true))
+                val items=listOf(                Triple("Обзор",DashboardRoute,destination?.hasRoute<DashboardRoute>()==true),
+                Triple("История",TransactionsRoute,destination?.hasRoute<TransactionsRoute>()==true),
+                Triple("Планы",BudgetsRoute,destination?.hasRoute<BudgetsRoute>()==true),
+                Triple("Отчёты",AnalyticsRoute,destination?.hasRoute<AnalyticsRoute>()==true))
                 items.forEachIndexed { index,item ->
                     NavigationBarItem(selected=item.third,onClick={
                         nav.navigate(item.second){
@@ -138,8 +138,8 @@ fun BottomBarNavHost(model:FinPulseViewModel,settings:UserSettings,onLock:(Boole
         }
     ){ padding->
         NavHost(navController=nav,startDestination=DashboardRoute,modifier=Modifier.padding(padding)){
-            composable<DashboardRoute>{DashboardScreen(state,settings.currency,{model.currency(it)},::add,{nav.navigate(TransactionsRoute)})}
-            composable<TransactionsRoute>{TransactionsListScreen(state,page,filters,{model.filter.value=it},::add,{editing=it;sheet=true})}
+            composable<DashboardRoute>{DashboardScreen(state,settings.currency,{model.currency(it)},::startNewTransaction,{nav.navigate(TransactionsRoute)})}
+            composable<TransactionsRoute>{TransactionsListScreen(state,page,filters,{model.filter.value=it},::startNewTransaction,{editing=it;sheet=true})}
             composable<BudgetsRoute>{BudgetsScreen(state,{model.budget(it)},{model.deleteBudget(it)})}
             composable<AnalyticsRoute>{AnalyticsScreen(state,settings.currency,{model.currency(it)})}
             composable<SettingsRoute>{SettingsScreen(state,settings.dark,settings.lock,settings.url,{model.dark(it)},onLock,{model.account(it)},{id,name->model.renameAccount(id,name)},
